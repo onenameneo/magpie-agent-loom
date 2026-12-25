@@ -1,24 +1,48 @@
-// Loom selects models in the app. Leave its global and project defaults alone.
+const LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+function thinkingLevelMap(efforts) {
+  const supported = new Set(efforts);
+  return Object.fromEntries(
+    LEVELS.map((level) => [
+      level,
+      level === "off" ? (supported.has("none") ? "none" : null) : supported.has(level) ? level : null,
+    ]),
+  );
+}
+
 export const agent = {
   id: "loom",
   name: "Loom",
-  dir: "~/.loom/agent",
+  description: "Personal agent thinking workbench",
+  descriptions: { zh: "个人 agent 思考工作台" },
+  notice: "Reopen Loom to refresh the models and start a new chat to use the selected default.",
+  dir: "~/.loom",
   config: "~/.loom/agent/models.json",
-  notice: "Reopen Loom to refresh the model list. Choose a model under Magpie.",
+  merge: ["providers.magpie"],
+  startup: {
+    config: "~/.loom/agent/settings.json",
+    model: "defaults.model.modelId",
+    keys: { "defaults.model.providerId": "magpie" },
+  },
+  ua: ["loom"],
 };
 
 export function connect({ gateway, models }) {
-  const catalog = Object.create(null);
-  for (const model of models) {
-    // Loom requires both limits even when the gateway doesn't know them.
-    const contextWindow = model.context > 0 ? model.context : 128000;
-    catalog[model.id] = {
-      name: model.name || model.id,
-      api: "openai-completions",
+  const map = Object.create(null);
+  for (const m of models) {
+    const endpoints = m.native_endpoints ?? [];
+    const efforts = m.efforts ?? [];
+    const reasoning = efforts.length ? efforts.some((effort) => effort !== "none") : Boolean(m.reasoning);
+    const contextWindow = m.context > 0 ? m.context : 32768;
+    map[m.id] = {
+      name: m.name || m.id,
+      api: endpoints.includes("/v1/responses") && !endpoints.includes("/v1/chat/completions") ? "openai-responses" : "openai-completions",
+      reasoning,
+      ...(reasoning && efforts.length ? { thinkingLevelMap: thinkingLevelMap(efforts) } : {}),
+      input: m.images ? ["text", "image"] : ["text"],
+      // Loom rejects zero limits; keep unknown ones conservative instead of claiming a large window.
       contextWindow,
-      maxTokens: Math.min(contextWindow, model.output > 0 ? model.output : 16384),
-      input: model.images ? ["text", "image"] : ["text"],
-      reasoning: Boolean(model.reasoning || (model.efforts && model.efforts.length)),
+      maxTokens: Math.min(contextWindow, m.output > 0 ? m.output : 4096),
     };
   }
   return {
@@ -26,7 +50,7 @@ export function connect({ gateway, models }) {
       name: "Magpie",
       baseUrl: gateway.v1,
       apiKey: gateway.key,
-      models: catalog,
+      models: map,
     },
   };
 }

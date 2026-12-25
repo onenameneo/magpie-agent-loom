@@ -1,6 +1,6 @@
 {
   "name": "magpie-agent-loom",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use Magpie's models in the Loom desktop workbench.",
   "type": "module",
   "repository": "https://github.com/onenameneo/magpie-agent-loom",
