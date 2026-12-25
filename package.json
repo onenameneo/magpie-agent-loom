@@ -1,0 +1,18 @@
+{
+  "name": "magpie-agent-loom",
+  "version": "0.1.0",
+  "description": "Use Magpie's models in the Loom desktop workbench.",
+  "type": "module",
+  "repository": "https://github.com/onenameneo/magpie-agent-loom",
+  "homepage": "https://github.com/onenameneo/Loom/releases/latest",
+  "scripts": { "test": "node --test agent.test.js" },
+  "magpie": {
+    "name": "Loom",
+    "agent": "./agent.js",
+    "icon": "https://raw.githubusercontent.com/onenameneo/magpie-agent-loom/main/icon.png",
+    "summary": {
+      "zh": "在 Loom 桌面应用的对话和分支画布中使用 Magpie 的模型。请先安装 Loom。",
+      "en": "Use Magpie models in Loom chats and branching canvases. Requires the Loom desktop app."
+    }
+  }
+}
